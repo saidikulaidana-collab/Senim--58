@@ -1,0 +1,326 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Accessibility, 
+  TreeDeciduous, 
+  MessageCircle, 
+  BookOpen, 
+  Play, 
+  Headphones, 
+  X,
+  ChevronRight,
+  Leaf,
+  Send,
+  Search,
+  Brain,
+  Stethoscope,
+  Lightbulb,
+  HeartPulse,
+  Clock,
+  FileText,
+  Youtube,
+  Mic2
+} from 'lucide-react';
+
+// --- Константы Дизайн-системы ---
+const APP_COLORS = {
+  bg: '#FFFBF5',
+  accent: '#E29578',
+  text: '#4A3728',
+  glass: 'rgba(255, 251, 245, 0.8)',
+};
+
+const apiKey = ""; // API ключ предоставляется средой выполнения
+
+const PAIN_POINTS = [
+  { 
+    id: 'head', top: '24%', left: '32%', label: 'Височно-теменная область', 
+    issue: 'Тензионная депрессия', 
+    advice: 'Контрастный душ, цикл сна 90 мин, белый шум.', 
+    tip: 'Дефицит серотонина/дофамина',
+    hasVideo: true, hasAudio: true
+  },
+  { 
+    id: 'jaw', top: '28%', left: '33%', label: 'Жевательные мышцы', 
+    issue: 'Бруксизм адаптации', 
+    advice: 'Расслабление челюсти, контроль «оскала».', 
+    tip: 'Попытка контроля стресса',
+    hasVideo: true, hasAudio: false
+  },
+  { 
+    id: 'neck', top: '32%', left: '31%', label: 'Шейно-грудной переход', 
+    issue: 'Статический зажим', 
+    advice: 'Паузы каждые 45 мин, ортопедическая подушка.', 
+    tip: 'Поза сутулости',
+    hasVideo: true, hasAudio: true
+  },
+  { 
+    id: 'heart', top: '40%', left: '28%', label: 'Прекардиальная область', 
+    issue: 'Кардионевроз', 
+    advice: 'Дыхание 4-7-8, ходьба.', 
+    tip: 'Гиперреактивность на одиночество',
+    hasVideo: false, hasAudio: true
+  },
+  { 
+    id: 'stomach', top: '48%', left: '34%', label: 'Эпигастральная зона', 
+    issue: 'Висцеральный спазм', 
+    advice: 'Теплое питье, дробное питание.', 
+    tip: 'Реакция блуждающего нерва',
+    hasVideo: true, hasAudio: false
+  },
+  { 
+    id: 'back', top: '56%', left: '35%', label: 'Поясничный отдел', 
+    issue: 'Осевая дестабилизация', 
+    advice: 'Упражнения на «кор», эргономика.', 
+    tip: 'Вес ответственности',
+    hasVideo: true, hasAudio: true
+  }
+];
+
+const ARTICLES = [
+  {
+    id: 1,
+    title: "Нейробиология сепарации: роль кортизола и амигдалы",
+    category: "Физиология",
+    icon: <Brain size={20} className="text-blue-500" />,
+    desc: "Как мозг реагирует на отделение от привычной среды и близких людей.",
+    readTime: "3 мин",
+    content: "Сепарация — это сложный биологический процесс. Когда мы отдаляемся от значимых фигур, амигдала активируется..."
+  },
+  {
+    id: 2,
+    title: "Ось Кишечник-Мозг: как стресс меняет микробиоту",
+    category: "Психосоматика",
+    icon: <HeartPulse size={20} className="text-rose-500" />,
+    desc: "Связь между эмоциональным состоянием и работой ЖКТ.",
+    readTime: "4 мин",
+    content: "Миллионы нейронов в вашем кишечнике постоянно общаются с мозгом..."
+  },
+  {
+    id: 3,
+    title: "Эмпатия в педиатрии: как не выгореть на первом курсе",
+    category: "Педиатрия",
+    icon: <Stethoscope size={20} className="text-emerald-500" />,
+    desc: "Практические советы для будущих врачей по сохранению ресурса.",
+    readTime: "5 мин",
+    content: "Работа с детьми требует колоссальной эмоциональной отдачи..."
+  },
+  {
+    id: 4,
+    title: "Техника 5-4-3-2-1: быстрый способ остановить панику",
+    category: "Лайфхаки",
+    icon: <Lightbulb size={20} className="text-amber-500" />,
+    desc: "Простой метод заземления, который работает здесь и сейчас.",
+    readTime: "2 мин",
+    content: "Если вы чувствуете нарастающую тревогу, остановитесь..."
+  }
+];
+
+// --- Вспомогательные компоненты ---
+
+const SplineScene = ({ url }) => {
+  useEffect(() => {
+    if (!document.querySelector('script[src*="spline-viewer"]')) {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = 'https://unpkg.com/@splinetool/viewer@1.12.79/build/spline-viewer.js';
+      document.head.appendChild(script);
+    }
+  }, []);
+  return <spline-viewer url={url} loading-style="none" class="w-full h-full"></spline-viewer>;
+};
+
+// --- Основные Экраны ---
+
+const AnatomyScreen = () => {
+  const [selectedPoint, setSelectedPoint] = useState(null);
+
+  return (
+    <div className="relative w-full h-full bg-[#FFFBF5]">
+      <div className="absolute inset-0 z-0">
+        <SplineScene url="https://prod.spline.design/zQfGi8P3G8AHbtN4/scene.splinecode" />
+      </div>
+      
+      {/* Точки навигации */}
+      <div className="absolute inset-0 z-10 pointer-events-none">
+        {PAIN_POINTS.map((point) => (
+          <button
+            key={point.id}
+            className="absolute pointer-events-auto transform -translate-x-1/2 -translate-y-1/2"
+            style={{ top: point.top, left: point.left }}
+            onClick={() => setSelectedPoint(point)}
+          >
+            <div className="relative flex h-10 w-10 items-center justify-center">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-400 opacity-30"></span>
+              <span className="relative inline-flex rounded-full h-4 w-4 bg-yellow-500 border-2 border-white shadow-xl"></span>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <AnimatePresence>
+        {selectedPoint && (
+          <motion.div 
+            initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 50 }}
+            className="absolute bottom-6 left-6 right-6 z-50 p-6 rounded-[2.5rem] bg-white/95 backdrop-blur-xl border border-orange-100 shadow-2xl"
+          >
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <span className="text-[10px] font-bold text-orange-400 uppercase tracking-widest">{selectedPoint.label}</span>
+                <h2 className="text-2xl font-bold" style={{ color: APP_COLORS.text }}>{selectedPoint.issue}</h2>
+              </div>
+              <button onClick={() => setSelectedPoint(null)} className="p-2 bg-stone-100 rounded-full"><X size={18} /></button>
+            </div>
+            <div className="p-4 rounded-2xl bg-orange-50/50 mb-6 text-sm text-stone-700 italic">
+              <b>Психосоматика:</b> {selectedPoint.tip}
+            </div>
+            <div className="grid grid-cols-3 gap-2 mb-6">
+              <button className={`flex flex-col items-center p-3 rounded-2xl border ${selectedPoint.hasVideo ? 'border-orange-200 text-orange-600' : 'opacity-20 cursor-not-allowed'}`}>
+                <Youtube size={20} /><span className="text-[9px] mt-1 font-bold uppercase">Видео</span>
+              </button>
+              <button className={`flex flex-col items-center p-3 rounded-2xl border ${selectedPoint.hasAudio ? 'border-orange-200 text-orange-600' : 'opacity-20 cursor-not-allowed'}`}>
+                <Mic2 size={20} /><span className="text-[9px] mt-1 font-bold uppercase">Аудио</span>
+              </button>
+              <button className="flex flex-col items-center p-3 rounded-2xl border border-orange-200 text-orange-600">
+                <FileText size={20} /><span className="text-[9px] mt-1 font-bold uppercase">Гайд</span>
+              </button>
+            </div>
+            <button className="w-full py-4 rounded-2xl bg-orange-500 text-white font-bold shadow-lg shadow-orange-200">Начать практику</button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+const KnowledgeScreen = () => {
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("Все");
+  const [selectedArt, setSelectedArt] = useState(null);
+
+  const filtered = ARTICLES.filter(a => (category === "Все" || a.category === category) && a.title.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div className="flex flex-col h-full bg-[#FFFBF5] pt-16 pb-28 px-6 overflow-hidden">
+      <h2 className="text-2xl font-bold mb-4">Знания</h2>
+      <div className="p-4 rounded-3xl bg-orange-100/50 border border-orange-200/50 mb-4 flex items-center gap-2">
+        <Lightbulb size={16} className="text-orange-500" />
+        <p className="text-xs">21% студентов сталкиваются с тревогой на 1 курсе.</p>
+      </div>
+      <div className="relative mb-4">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-300" size={18} />
+        <input 
+          type="text" placeholder="Поиск..." value={search} onChange={e => setSearch(e.target.value)}
+          className="w-full bg-white py-3 pl-12 pr-4 rounded-2xl border border-stone-100 outline-none focus:border-orange-200"
+        />
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar">
+        {["Все", "Физиология", "Психосоматика", "Педиатрия", "Лайфхаки"].map(c => (
+          <button key={c} onClick={() => setCategory(c)} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${category === c ? 'bg-orange-500 text-white' : 'bg-white text-stone-400 border border-stone-100'}`}>{c}</button>
+        ))}
+      </div>
+      <div className="flex-1 overflow-y-auto space-y-4 no-scrollbar">
+        {filtered.map(art => (
+          <div key={art.id} onClick={() => setSelectedArt(art)} className="p-5 rounded-[2rem] bg-white border border-stone-50 shadow-sm cursor-pointer">
+            <div className="flex justify-between mb-2">
+              <div className="p-2 rounded-xl bg-stone-50">{art.icon}</div>
+              <span className="text-[10px] font-bold text-stone-300 uppercase"><Clock size={10} className="inline mr-1" />{art.readTime}</span>
+            </div>
+            <h3 className="font-bold mb-1">{art.title}</h3>
+            <p className="text-[10px] text-stone-400 uppercase font-bold text-orange-500">Читать далее →</p>
+          </div>
+        ))}
+      </div>
+      
+      <AnimatePresence>
+        {selectedArt && (
+          <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} className="absolute inset-0 z-[100] bg-white p-8 overflow-y-auto">
+            <button onClick={() => setSelectedArt(null)} className="mb-6 p-2 bg-stone-50 rounded-full"><X size={24} /></button>
+            <h1 className="text-3xl font-bold mb-6">{selectedArt.title}</h1>
+            <p className="text-lg text-stone-600 font-serif leading-relaxed mb-8">{selectedArt.content}</p>
+            <button className="w-full py-4 rounded-2xl bg-orange-500 text-white font-bold flex items-center justify-center gap-2">
+              <TreeDeciduous size={18} /> Применить в Дереве
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+const ChatScreen = () => {
+  const [messages, setMessages] = useState([{ id: 1, text: "Здравствуй! О чем хочешь поговорить?", sender: 'bot' }]);
+  const [input, setInput] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
+  const scrollRef = useRef(null);
+
+  const handleSend = async (e) => {
+    e?.preventDefault();
+    if (!input.trim() || isTyping) return;
+    setMessages(p => [...p, { id: Date.now(), text: input, sender: 'user' }]);
+    setInput("");
+    setIsTyping(true);
+    
+    // Имитация ИИ (в реальном приложении здесь fetch к Gemini API)
+    setTimeout(() => {
+      setMessages(p => [...p, { id: Date.now()+1, text: "Я рядом и готов обсудить это. Что ты чувствуешь сейчас?", sender: 'bot' }]);
+      setIsTyping(false);
+    }, 1000);
+  };
+
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; }, [messages]);
+
+  return (
+    <div className="flex flex-col h-full pt-20 pb-28 px-6">
+      <h2 className="text-2xl font-bold mb-6">Senim AI</h2>
+      <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-4 no-scrollbar">
+        {messages.map(m => (
+          <div key={m.id} className={`max-w-[85%] p-4 rounded-[1.5rem] text-sm ${m.sender === 'user' ? 'ml-auto rounded-tr-none bg-orange-500 text-white' : 'mr-auto rounded-tl-none bg-stone-100'}`}>
+            {m.text}
+          </div>
+        ))}
+        {isTyping && <div className="text-[10px] text-stone-300 animate-pulse">Печатает...</div>}
+      </div>
+      <form onSubmit={handleSend} className="mt-4 relative">
+        <input type="text" value={input} onChange={e => setInput(e.target.value)} placeholder="Напиши..." className="w-full p-4 pr-12 rounded-2xl border border-stone-100 outline-none shadow-inner text-sm" />
+        <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-orange-500"><Send size={18} /></button>
+      </form>
+    </div>
+  );
+};
+
+// --- Главный вход ---
+
+export default function App() {
+  const [tab, setTab] = useState('body');
+
+  return (
+    <div className="min-h-screen bg-stone-100 flex items-center justify-center p-4">
+      <div className="relative overflow-hidden shadow-2xl bg-[#FFFBF5] border-[10px] border-stone-900 rounded-[3.5rem]" style={{ width: '375px', height: '812px' }}>
+        
+        <div className="h-full">
+          {tab === 'body' && <AnatomyScreen />}
+          {tab === 'chat' && <ChatScreen />}
+          {tab === 'tree' && <div className="p-20 text-center opacity-30 italic">Дерево растет...</div>}
+          {tab === 'know' && <KnowledgeScreen />}
+        </div>
+
+        <nav className="absolute bottom-8 left-6 right-6 h-20 rounded-[2.5rem] flex items-center justify-around z-[110] shadow-2xl backdrop-blur-xl border border-white/40 bg-white/70">
+          {[
+            { id: 'body', icon: Accessibility, label: 'Тело' },
+            { id: 'tree', icon: TreeDeciduous, label: 'Дерево' },
+            { id: 'chat', icon: MessageCircle, label: 'Чат' },
+            { id: 'know', icon: BookOpen, label: 'Знания' },
+          ].map((t) => (
+            <button key={t.id} onClick={() => setTab(t.id)} className="flex flex-col items-center">
+              <t.icon size={20} className={tab === t.id ? "text-orange-500" : "text-stone-300"} />
+              <span className={`text-[9px] mt-1 font-bold uppercase ${tab === t.id ? "text-orange-500" : "text-stone-300"}`}>{t.label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 bg-stone-900 rounded-b-2xl z-[120]"></div>
+      </div>
+      <style>{`.no-scrollbar::-webkit-scrollbar { display: none; }`}</style>
+    </div>
+  );
+}
